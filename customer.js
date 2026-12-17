@@ -172,11 +172,12 @@ $("searchForm").addEventListener("submit", event => {
 
 $("checkoutForm").addEventListener("submit", async event => {
   event.preventDefault();
+  const submittedForm = event.currentTarget;
   if (!cart.size) {
     setMessage("checkoutMessage", "Your cart is empty.", "error");
     return;
   }
-  const form = new FormData(event.currentTarget);
+  const form = new FormData(submittedForm);
   const orderType = form.get("order_type");
   const items = [...cart.values()].map(row => ({menu_item_id: row.item.id, quantity: row.quantity}));
   const button = $("placeOrderButton");
@@ -199,7 +200,7 @@ $("checkoutForm").addEventListener("submit", async event => {
   }
   cart.clear();
   renderCart();
-  event.currentTarget.reset();
+  submittedForm.reset();
   $("orderTableLabel").hidden = false;
   $("orderTable").required = true;
   setMessage("checkoutMessage", `Order placed! Your order number is ${data.order_number}. Keep this number and your phone number to track it.`);
@@ -207,39 +208,52 @@ $("checkoutForm").addEventListener("submit", async event => {
   alert(result);
 });
 
+// Capture the form before awaiting: Event.currentTarget is null outside dispatch.
 $("bookingForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const booking = {
-    customer_name: form.get("customer_name"),
-    phone: form.get("phone"),
-    table_number: form.get("table_number"),
-    guests: Number(form.get("guests")),
-    booking_date: form.get("booking_date"),
-    booking_time: form.get("booking_time"),
-    notes: form.get("notes") || ""
-  };
-  const {error} = await db.rpc("create_booking", {
-    p_customer_name: booking.customer_name,
-    p_phone: booking.phone,
-    p_table_number: booking.table_number,
-    p_guests: booking.guests,
-    p_booking_date: booking.booking_date,
-    p_booking_time: booking.booking_time,
-    p_notes: booking.notes
-  });
-  if (error) {
-    setMessage("bookingMessage", error.message, "error");
+  const bookingForm = event.currentTarget;
+  const button = bookingForm.querySelector('button[type="submit"]');
+  if (button.disabled) return;
+  if (!db) {
+    setMessage("bookingMessage", "Connection unavailable. Please reload and try again.", "error");
     return;
   }
-  event.currentTarget.reset();
-  setMinimumDate();
-  setMessage("bookingMessage", "Reservation request sent. The restaurant team will confirm it.");
+  const form = new FormData(bookingForm);
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Sending request…";
+  setMessage("bookingMessage", "Sending your reservation request…");
+  try {
+    const {data, error} = await db.rpc("create_booking", {
+      p_customer_name: form.get("customer_name"),
+      p_phone: form.get("phone"),
+      p_table_number: form.get("table_number"),
+      p_guests: Number(form.get("guests")),
+      p_booking_date: form.get("booking_date"),
+      p_booking_time: form.get("booking_time"),
+      p_email: String(form.get("email") || "").trim(),
+      p_notes: form.get("notes") || ""
+    });
+    if (error) throw error;
+    if (!data || !data.booking_id) {
+      setMessage("bookingMessage", "Reservation confirmation was not received. Check with the restaurant before submitting again.", "error");
+      return;
+    }
+    bookingForm.reset();
+    setMinimumDate();
+    setMessage("bookingMessage", "Reservation request received. Awaiting restaurant confirmation.");
+  } catch (error) {
+    setMessage("bookingMessage", error?.message || "Could not confirm the reservation. Please check with the restaurant before retrying.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
 });
 
 $("serviceForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
+  const submittedForm = event.currentTarget;
+  const form = new FormData(submittedForm);
   const request = {
     customer_name: form.get("customer_name"),
     table_number: form.get("table_number"),
@@ -251,7 +265,7 @@ $("serviceForm").addEventListener("submit", async event => {
     setMessage("serviceMessage", error.message, "error");
     return;
   }
-  event.currentTarget.reset();
+  submittedForm.reset();
   setMessage("serviceMessage", "Your request has been sent to the waiter.");
 });
 
