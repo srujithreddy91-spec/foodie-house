@@ -45,6 +45,7 @@
       <form id="bookingForm" class="form-card form-grid">
         <label>Your name<input name="customer_name" required minlength="2" maxlength="100" placeholder="Full name"></label>
         <label>Phone number<input name="phone" required minlength="7" maxlength="20" placeholder="Mobile number"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
         <label>Table<select name="table_number" required><option value="">Choose table</option><option>T01</option><option>T02</option><option>T03</option><option>T04</option><option>T05</option><option>T06</option><option>T07</option><option>T08</option><option>T09</option><option>T10</option><option>T11</option><option>T12</option></select></label>
         <label>Guests<input name="guests" type="number" min="1" max="12" value="2" required></label>
         <label>Date<input name="booking_date" id="bookingDate" type="date" required></label>
@@ -78,8 +79,8 @@
 
   <footer class="site-footer">
     <div><a class="brand footer-brand" href="#home">🍽️ Foodie House</a><p>Good food. Good mood. Great moments.</p></div>
-    <div><h3>Visit us</h3><p id="restaurantAddress">Add your restaurant's actual address in app.js before publishing.</p><a id="mapLink" href="https://maps.google.com" target="_blank" rel="noopener">Find us on Google Maps ↗</a></div>
-    <div><h3>Contact</h3><p id="restaurantPhone">Add restaurant phone in app.js</p><p>Opening hours: update this information before publishing.</p><a href="staff.html">Staff login</a></div>
+    <div><h3>Visit us</h3><p id="restaurantAddress">Add your restaurant's actual address in customer.js before publishing.</p><a id="mapLink" href="https://maps.google.com" target="_blank" rel="noopener">Find us on Google Maps ↗</a></div>
+    <div><h3>Contact</h3><p id="restaurantPhone">Add restaurant phone in customer.js</p><p>Opening hours: update this information before publishing.</p><a href="staff.html">Staff login</a></div>
     <div class="copyright">© 2026 Foodie House. All rights reserved.</div>
   </footer>
 
