@@ -1,0 +1,203 @@
+FOODIE HOUSE - COMPLETE RESTAURANT OPERATIONS STARTER
+====================================================
+
+WHAT IS INCLUDED
+----------------
+index.html      Customer menu, search, cart, checkout, reservations,
+                waiter/bill requests, and order tracking.
+staff.html      One staff sign-in portal that displays the correct
+                Owner, Waiter, or Kitchen workspace based on the account role.
+customer.js     Customer website logic and Supabase connection.
+staff.js        Staff operations, role-specific actions, and realtime updates.
+app.css         Shared customer and staff styling.
+config.js       Supabase URL and public/publishable key.
+supabase_setup.sql  Complete database, security policies, RPCs, storage,
+                    and realtime setup.
+
+IMPORTANT
+---------
+This is a real connected starter, but it requires a Supabase project.
+Do not use a service_role or secret key in config.js. Only use the project's
+Project URL and publishable key (or legacy anon key). The database is protected
+with Row Level Security. Staff need separate Supabase Auth accounts and roles.
+
+STEP 1 - CREATE A NEW PROJECT FOLDER
+-----------------------------------
+1. Keep a backup of your current Foodie-House folder.
+2. Create a NEW folder named FoodieHouse-Operations.
+3. Extract/copy all files from this package into that folder.
+4. Open the new folder in VS Code.
+
+STEP 2 - CREATE SUPABASE PROJECT
+--------------------------------
+1. Open https://supabase.com and create/sign in to your account.
+2. Create a new project named Foodie House.
+3. Choose a strong database password and save it privately.
+4. Wait until the project is ready.
+5. In Project Settings > API (or Data API / API Keys, depending on dashboard layout),
+   copy the Project URL and the publishable key. The legacy anon public key is
+   also accepted. Never copy the service_role or secret key into this project.
+
+STEP 3 - RUN THE DATABASE SETUP
+--------------------------------
+1. In Supabase, open SQL Editor.
+2. Choose New query.
+3. Open supabase_setup.sql from this folder.
+4. Copy the entire SQL file and paste it into the SQL Editor.
+5. Click Run. The script creates the database tables, policies, order functions,
+   public food-image bucket, and realtime subscriptions.
+6. If Supabase reports an error, stop and fix it before continuing. Do not run
+   customer orders against a partially created database.
+
+STEP 4 - CONFIGURE THE WEBSITE
+------------------------------
+1. Open config.js in VS Code.
+2. Replace YOUR_SUPABASE_PROJECT_URL with your Project URL.
+3. Replace YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY with the publishable key
+   (or legacy anon key) from your own Supabase project.
+4. Keep the quotation marks around both values.
+5. Save config.js.
+
+Example format only:
+export const SUPABASE_URL = "https://your-project-id.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_your_public_key";
+
+Do not use the example values. Use the actual values from your project.
+
+STEP 5 - CREATE OWNER, WAITER, AND KITCHEN ACCOUNTS
+--------------------------------------------------
+Create one account per staff member:
+1. In Supabase, open Authentication > Users.
+2. Choose Add user / Create new user.
+3. Enter the staff member's email and a strong password.
+4. Confirm the user if the dashboard gives you that option.
+5. Repeat for the owner, each waiter, and kitchen staff.
+
+Then open SQL Editor and run a profile insert for each account. Replace the
+email and display name with the actual values. Run each statement separately
+or run all completed statements together.
+
+OWNER:
+insert into public.profiles (id, full_name, role)
+select id, 'Foodie House Owner', 'owner'
+from auth.users where email = 'owner@example.com'
+on conflict (id) do update set full_name = excluded.full_name, role = excluded.role;
+
+WAITER:
+insert into public.profiles (id, full_name, role)
+select id, 'Foodie House Waiter', 'waiter'
+from auth.users where email = 'waiter@example.com'
+on conflict (id) do update set full_name = excluded.full_name, role = excluded.role;
+
+KITCHEN:
+insert into public.profiles (id, full_name, role)
+select id, 'Foodie House Kitchen', 'kitchen'
+from auth.users where email = 'kitchen@example.com'
+on conflict (id) do update set full_name = excluded.full_name, role = excluded.role;
+
+The email in each SQL statement must exactly match the Auth user email you created.
+Only give the owner role to the owner. The app reads the role from profiles and
+shows the correct interface:
+- owner: overview, all orders, bookings, menu management, service requests, analytics
+- waiter: floor orders, reservations, table service requests
+- kitchen: kitchen queue
+
+STEP 6 - RUN LOCALLY IN VS CODE
+-------------------------------
+1. In VS Code, install the Live Server extension if you do not already have it.
+2. Open index.html.
+3. Right-click and choose Open with Live Server, or click Go Live.
+4. Customer website opens at a local address similar to:
+   http://127.0.0.1:5500/index.html
+5. Open the staff page at the same origin:
+   http://127.0.0.1:5500/staff.html
+6. Sign in with the email and password of an account you created.
+7. Use separate browser profiles or private windows to test owner, waiter,
+   kitchen, and customer at the same time.
+
+DO NOT double-click the HTML files to run them as file:// URLs. Use Live Server.
+
+HOW THE RESTAURANT WORKFLOW WORKS
+---------------------------------
+CUSTOMER:
+- Reads available dishes from menu_items.
+- Adds dishes to cart.
+- Places an order. Database checks menu item prices and creates order + items.
+- Can track an order with order number and the same phone number.
+- Can reserve a table.
+- Can request a waiter or bill at a table.
+
+WAITER:
+- Sees new orders and accepts them.
+- Sees ready orders and marks them served.
+- Confirms/cancels reservations.
+- Handles table service and bill requests.
+
+KITCHEN:
+- Sees accepted orders.
+- Marks an order preparing.
+- Marks an order ready when food is prepared.
+
+OWNER:
+- Sees restaurant overview and all orders.
+- Manages reservations.
+- Adds, hides, and deletes menu items with food photos.
+- Views service requests and analytics.
+- Moves orders through the allowed workflow.
+
+ORDER STATUS FLOW
+-----------------
+new -> accepted -> preparing -> ready -> served -> completed
+
+Role permissions:
+- Waiter: new -> accepted; ready -> served; may cancel new/accepted.
+- Kitchen: accepted -> preparing -> ready.
+- Owner: may move orders through the full sequence and cancel open orders.
+
+STEP 7 - PUBLISH FOR YOUR FRIEND
+--------------------------------
+1. After local testing, publish the folder using a static host such as Netlify.
+2. Deploy the whole folder so index.html, staff.html, config.js, app.css,
+   customer.js, and staff.js are all at the same site origin.
+3. Your friend can open the customer URL from Mumbai.
+4. The owner, waiter, and kitchen can open the same site's /staff.html URL
+   on their own devices and sign in with their own accounts.
+5. Because they use the same Supabase project, orders, menu, reservations,
+   and service requests are shared between devices. Realtime updates require
+   the Realtime publication configured by the SQL file.
+
+BEFORE GOING LIVE
+-----------------
+- Replace the restaurant address, phone and Google Maps URL in customer.js.
+- Change the sample food menu and photos to the restaurant's real menu.
+- Use strong unique passwords for every staff account.
+- Review database policies and test that each role can only do its assigned work.
+- Online payment is not included. Checkout is marked as payment-at-restaurant.
+- The app does not yet calculate taxes, discounts, inventory, or printed receipts.
+- Table bookings are requests; the supplied booking RPC blocks requests for the
+  same table within a two-hour window. Confirm the policy against your restaurant
+  seating duration and opening hours before using for real reservations.
+- Customer order tracking requires both the order number and matching phone.
+- Do not store payment card data in this website.
+
+TROUBLESHOOTING
+---------------
+If the menu does not load:
+- Check config.js URL/key.
+- Confirm supabase_setup.sql ran without errors.
+- Check that menu_items has rows.
+
+If staff cannot sign in:
+- Create the user in Authentication > Users.
+- Insert the matching public.profiles row with the exact Auth user id/email.
+- Check the role is owner, waiter, or kitchen.
+
+If an order fails:
+- Check the browser console for the Supabase error.
+- Confirm menu_items are available.
+- Confirm place_order function exists and setup SQL completed.
+
+If the waiter/kitchen dashboard does not update:
+- Confirm orders, table_bookings, service_requests, and menu_items are in
+  supabase_realtime publication (the setup SQL attempts to add them).
+- Refresh the staff page and sign in again.

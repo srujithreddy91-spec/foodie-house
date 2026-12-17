@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodie House | Good Food, Great Moments</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home">🍽️ Foodie House</a>
+    <nav class="main-nav">
+      <a href="#home">Home</a><a href="#menu">Menu</a><a href="#booking">Reservations</a><a href="#track">Track order</a>
+    </nav>
+    <div class="header-actions">
+      <form id="searchForm" class="search-form">
+        <input id="searchInput" type="search" placeholder="Search food or ask Foodie AI..." aria-label="Search menu">
+        <button class="btn btn-dark" type="submit">Search</button>
+      </form>
+      <button class="btn btn-primary" id="openCart">Cart <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <span class="eyebrow">WELCOME TO FOODIE HOUSE</span>
+        <h1>Good food.<br><em>Good mood.</em><br>Great moments.</h1>
+        <p>Discover Indian, Chinese, Italian and favourite comfort food. Order at your table or choose takeaway.</p>
+        <div class="hero-actions"><a class="btn btn-primary" href="#menu">Explore menu</a><a class="btn btn-outline" href="#booking">Book a table</a></div>
+        <p class="helper-text" id="connectionMessage">Connecting to Foodie House menu…</p>
+      </div>
+      <div class="hero-image"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200" alt="Fresh colourful meal"></div>
+    </section>
+
+    <section class="section" id="menu">
+      <div class="section-heading"><div><span class="eyebrow">MADE FRESH FOR YOU</span><h2>Explore our menu</h2><p>Choose your favourites. Foodie Assistant can help you decide.</p></div><div id="assistantTip" class="assistant-tip">🤖 Try: “vegetarian under 200”</div></div>
+      <div id="assistantAnswer" class="assistant-answer" hidden></div>
+      <div id="categoryFilters" class="filters"><button class="filter active" data-category="all">All</button></div>
+      <div id="menuGrid" class="menu-grid"><p class="empty-state">Loading menu…</p></div>
+    </section>
+
+    <section class="section booking-section" id="booking">
+      <div class="section-heading"><div><span class="eyebrow">SAVE YOUR SEAT</span><h2>Book a table</h2><p>Send a reservation request to the Foodie House team.</p></div></div>
+      <form id="bookingForm" class="form-card form-grid">
+        <label>Your name<input name="customer_name" required minlength="2" maxlength="100" placeholder="Full name"></label>
+        <label>Phone number<input name="phone" required minlength="7" maxlength="20" placeholder="Mobile number"></label>
+        <label>Table<select name="table_number" required><option value="">Choose table</option><option>T01</option><option>T02</option><option>T03</option><option>T04</option><option>T05</option><option>T06</option><option>T07</option><option>T08</option><option>T09</option><option>T10</option><option>T11</option><option>T12</option></select></label>
+        <label>Guests<input name="guests" type="number" min="1" max="12" value="2" required></label>
+        <label>Date<input name="booking_date" id="bookingDate" type="date" required></label>
+        <label>Time<select name="booking_time" required><option value="">Choose time</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>6:00 PM</option><option>7:00 PM</option><option>8:00 PM</option><option>9:00 PM</option></select></label>
+        <label class="full-width">Special request<textarea name="notes" rows="3" placeholder="Optional request"></textarea></label>
+        <div class="full-width form-actions"><button class="btn btn-primary" type="submit">Send reservation request</button><p id="bookingMessage" class="form-message" role="status"></p></div>
+      </form>
+    </section>
+
+    <section class="section service-section">
+      <div class="section-heading"><div><span class="eyebrow">HERE WHEN YOU NEED US</span><h2>Need a waiter?</h2><p>At the restaurant, enter your table number to request assistance or the bill.</p></div></div>
+      <form id="serviceForm" class="form-card service-form">
+        <label>Your name<input name="customer_name" required placeholder="Your name"></label>
+        <label>Table<select name="table_number" required><option value="">Choose table</option><option>T01</option><option>T02</option><option>T03</option><option>T04</option><option>T05</option><option>T06</option><option>T07</option><option>T08</option><option>T09</option><option>T10</option><option>T11</option><option>T12</option></select></label>
+        <label>Request<select name="request_type" required><option value="waiter">Call a waiter</option><option value="bill">Request the bill</option><option value="other">Other assistance</option></select></label>
+        <label>Message<input name="message" placeholder="Optional message"></label>
+        <button class="btn btn-primary" type="submit">Send request</button><p id="serviceMessage" class="form-message" role="status"></p>
+      </form>
+    </section>
+
+    <section class="section track-section" id="track">
+      <div class="section-heading"><div><span class="eyebrow">ORDER UPDATES</span><h2>Track your order</h2><p>Enter the order number shown after checkout and the same phone number.</p></div></div>
+      <form id="trackForm" class="form-card service-form">
+        <label>Order number<input name="order_number" type="number" min="1" required placeholder="Example: 1001"></label>
+        <label>Phone number<input name="phone" required placeholder="Phone used for order"></label>
+        <button class="btn btn-primary" type="submit">Check status</button>
+        <div id="trackResult" class="form-message full-width" role="status"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><a class="brand footer-brand" href="#home">🍽️ Foodie House</a><p>Good food. Good mood. Great moments.</p></div>
+    <div><h3>Visit us</h3><p id="restaurantAddress">Add your restaurant's actual address in app.js before publishing.</p><a id="mapLink" href="https://maps.google.com" target="_blank" rel="noopener">Find us on Google Maps ↗</a></div>
+    <div><h3>Contact</h3><p id="restaurantPhone">Add restaurant phone in app.js</p><p>Opening hours: update this information before publishing.</p><a href="staff.html">Staff login</a></div>
+    <div class="copyright">© 2026 Foodie House. All rights reserved.</div>
+  </footer>
+
+  <div id="cartOverlay" class="overlay" hidden>
+    <div class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+      <div class="drawer-heading"><h2 id="cartTitle">Your order</h2><button class="icon-button" id="closeCart" aria-label="Close cart">×</button></div>
+      <div id="cartLines" class="cart-lines"><p class="empty-state">Your cart is empty.</p></div>
+      <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+      <form id="checkoutForm" class="checkout-form">
+        <label>Your name<input name="customer_name" required minlength="2" placeholder="Full name"></label>
+        <label>Phone number<input name="phone" required placeholder="Mobile number"></label>
+        <label>Order type<select name="order_type" id="orderType"><option value="dine_in">Dine in</option><option value="takeaway">Takeaway</option></select></label>
+        <label id="orderTableLabel">Table number<select name="table_number" id="orderTable"><option value="">Choose table</option><option>T01</option><option>T02</option><option>T03</option><option>T04</option><option>T05</option><option>T06</option><option>T07</option><option>T08</option><option>T09</option><option>T10</option><option>T11</option><option>T12</option></select></label>
+        <label>Notes<textarea name="notes" rows="2" placeholder="Optional instructions"></textarea></label>
+        <button class="btn btn-primary btn-block" type="submit" id="placeOrderButton">Place order</button>
+        <p class="helper-text">Demo checkout: payment is collected at the restaurant. No online payment is processed.</p>
+        <p id="checkoutMessage" class="form-message" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="customer.js"></script>
+</body>
+</html>

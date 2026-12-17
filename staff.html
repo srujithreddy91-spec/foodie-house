@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodie House | Staff Operations</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="staff-body">
+  <section id="staffLogin" class="staff-login-screen">
+    <form id="staffLoginForm" class="staff-login-card">
+      <a class="brand" href="index.html">🍽️ Foodie House</a>
+      <span class="eyebrow">TEAM ACCESS</span>
+      <h1>Staff sign in</h1>
+      <p>Sign in with the email and password created by your restaurant owner.</p>
+      <label>Email address<input id="staffEmail" type="email" required autocomplete="username" placeholder="name@restaurant.com"></label>
+      <label>Password<input id="staffPassword" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+      <button class="btn btn-primary btn-block" type="submit" id="staffLoginButton">Sign in</button>
+      <p id="staffLoginMessage" class="form-message" role="status"></p>
+      <a class="back-link" href="index.html">← Back to customer website</a>
+    </form>
+  </section>
+
+  <div id="staffApp" class="staff-app" hidden>
+    <aside class="staff-sidebar">
+      <a class="brand" href="index.html">🍽️ Foodie House</a>
+      <span class="eyebrow">OPERATIONS</span>
+      <div class="staff-identity"><strong id="staffName">Team member</strong><span id="staffRole">Staff role</span></div>
+      <nav id="staffNav" class="staff-nav"></nav>
+      <button id="staffSignOut" class="btn btn-outline btn-block">Sign out</button>
+    </aside>
+    <main class="staff-main">
+      <header class="staff-topbar"><div><span class="eyebrow">FOODIE HOUSE / LIVE OPERATIONS</span><h1 id="staffPageTitle">Dashboard</h1></div><span class="live-pill"><i></i> Live updates</span></header>
+      <div id="staffContent" class="staff-content"><p class="empty-state">Loading your workspace…</p></div>
+    </main>
+  </div>
+
+  <script type="module" src="staff.js"></script>
+</body>
+</html>
