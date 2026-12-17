@@ -3,8 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>Foodie House | Good Food, Great Moments</title>
   <link rel="stylesheet" href="app.css">
+  <style>
+    [hidden] {display:none!important}
+    .form-message.message-error,#visitError {color:#a02717}
+    .form-message.message-success {color:#16603f}
+    #visit {margin:20px 5vw;scroll-margin-top:120px}
+    #visit h2 {margin:0} #visit p {font-size:14px}
+    #billLines {margin:14px 0}
+    button:disabled {opacity:.55;cursor:default}
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -22,6 +32,18 @@
   </header>
 
   <main>
+    <section id="visit" class="form-card" hidden aria-live="polite">
+      <h2 id="visitTitle">Your table</h2>
+      <p id="visitStatus"></p><p id="visitReceipt"></p><p id="visitError" role="alert"></p>
+      <div id="billLines"></div>
+      <div class="form-actions">
+        <a class="btn btn-primary" href="#menu">Menu</a>
+        <button class="btn btn-outline" id="refreshVisit">Refresh status</button>
+        <button class="btn btn-dark" id="retryVisit">Retry saved order</button>
+        <button class="btn btn-dark" id="requestBill">Request bill</button>
+        <button class="btn btn-outline" id="endVisit">Start new visit</button>
+      </div>
+    </section>
     <section class="hero" id="home">
       <div class="hero-copy">
         <span class="eyebrow">WELCOME TO FOODIE HOUSE</span>
@@ -92,10 +114,9 @@
       <form id="checkoutForm" class="checkout-form">
         <label>Your name<input name="customer_name" required minlength="2" placeholder="Full name"></label>
         <label>Phone number<input name="phone" required placeholder="Mobile number"></label>
-        <label>Order type<select name="order_type" id="orderType"><option value="dine_in">Dine in</option><option value="takeaway">Takeaway</option></select></label>
-        <label id="orderTableLabel">Table number<select name="table_number" id="orderTable"><option value="">Choose table</option><option>T01</option><option>T02</option><option>T03</option><option>T04</option><option>T05</option><option>T06</option><option>T07</option><option>T08</option><option>T09</option><option>T10</option><option>T11</option><option>T12</option></select></label>
+        <span class="helper-text">For dine-in, scan the QR code at your table.</span>
         <label>Notes<textarea name="notes" rows="2" placeholder="Optional instructions"></textarea></label>
-        <button class="btn btn-primary btn-block" type="submit" id="placeOrderButton">Place order</button>
+        <button class="btn btn-primary btn-block" type="submit" id="placeOrderButton" disabled>Place order</button>
         <p class="helper-text">Demo checkout: payment is collected at the restaurant. No online payment is processed.</p>
         <p id="checkoutMessage" class="form-message" role="status"></p>
       </form>
@@ -105,3 +126,4 @@
   <script type="module" src="customer.js"></script>
 </body>
 </html>
+

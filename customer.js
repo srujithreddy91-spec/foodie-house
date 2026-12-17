@@ -32,7 +32,7 @@ async function init() {
     return;
   }
 
-  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const { data, error } = await db.from("menu_items").select("id,name,description,category,food_type,price,image_url,is_available").eq("is_available", true).order("category").order("name");
   if (error) {
     $("connectionMessage").textContent = "Could not load menu: " + error.message;
@@ -44,6 +44,7 @@ async function init() {
   renderFilters();
   renderMenu();
   setMinimumDate();
+  await startOrdering();
 }
 
 function renderFilters() {
@@ -127,12 +128,6 @@ $("cartOverlay").addEventListener("click", event => {
   if (event.target.id === "cartOverlay") $("cartOverlay").hidden = true;
 });
 
-$("orderType").addEventListener("change", () => {
-  const isDineIn = $("orderType").value === "dine_in";
-  $("orderTableLabel").hidden = !isDineIn;
-  $("orderTable").required = isDineIn;
-});
-
 $("searchForm").addEventListener("submit", event => {
   event.preventDefault();
   const query = $("searchInput").value.trim();
@@ -170,43 +165,192 @@ $("searchForm").addEventListener("submit", event => {
   document.getElementById("menu").scrollIntoView({behavior:"smooth"});
 });
 
-$("checkoutForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const submittedForm = event.currentTarget;
-  if (!cart.size) {
-    setMessage("checkoutMessage", "Your cart is empty.", "error");
-    return;
+let visit = null, busy = false, ready = false, qrMode = false;
+const visitKey = "foodie.visit.v1";
+
+async function callGuest(name, args) {
+  const {data, error} = await db.rpc(name, args);
+  if (error) throw error;
+  if (!data || data.success === false) throw new Error("No confirmation received.");
+  return data;
+}
+
+function saveVisit() {
+  sessionStorage.setItem(visitKey, JSON.stringify(visit));
+}
+
+function drawVisit() {
+  const retry = !!visit?.retry;
+  const active = visit?.status === "active";
+  const first = !visit?.order;
+  const form = $("checkoutForm");
+  $("visit").hidden = !qrMode;
+  $("visitTitle").textContent = visit ? "Table " + visit.table : "Table check";
+  $("cartTitle").textContent = visit ? "Table " + visit.table : qrMode ? "Check table QR" : "Takeaway";
+  $("visitStatus").textContent = !visit ? "Scan a valid table QR." :
+    retry ? "Order unconfirmed. Retry the saved order before requesting the bill." :
+    first ? "Choose your dishes below." :
+    "Order #" + visit.number + " · " + (visit.status === "pending" ? "Waiting for waiter acceptance" : visit.status.replaceAll("_"," "));
+  $("refreshVisit").hidden = first;
+  $("requestBill").hidden = !active;
+  $("requestBill").disabled = busy || retry || !ready;
+  $("refreshVisit").disabled = busy;
+  $("retryVisit").hidden = !retry;
+  $("retryVisit").disabled = busy || !ready;
+  $("endVisit").hidden = !["closed","cancelled","expired","completed","paid"].includes(visit?.status) || retry;
+  for (const name of ["phone","customer_name"]) {
+    const field = form.elements[name];
+    field.disabled = !first;
+    field.closest("label").hidden = !first;
   }
-  const form = new FormData(submittedForm);
-  const orderType = form.get("order_type");
-  const items = [...cart.values()].map(row => ({menu_item_id: row.item.id, quantity: row.quantity}));
-  const button = $("placeOrderButton");
-  button.disabled = true;
-  button.textContent = "Submitting order…";
-  setMessage("checkoutMessage", "Sending your order to the restaurant…");
-  const {data, error} = await db.rpc("place_order", {
-    p_customer_name: form.get("customer_name"),
-    p_phone: form.get("phone"),
-    p_order_type: orderType,
-    p_table_number: orderType === "dine_in" ? form.get("table_number") : null,
-    p_notes: form.get("notes") || "",
-    p_items: items
+  $("placeOrderButton").disabled = busy || !ready || retry || (!first && !active);
+  $("placeOrderButton").textContent = busy ? "Please wait…" : retry ? "Retry from table panel" :
+    !first && !active ? "Check table status" : active ? "Order more" : qrMode ? "Place table order" : "Place takeaway order";
+  $("cartLines").inert = $("menuGrid").inert = busy || retry;
+  const table = $("serviceForm").elements.table_number;
+  if (visit) table.value = visit.table;
+  table.disabled = qrMode;
+}
+
+async function refreshVisit() {
+  if (!visit?.order) return;
+  const state = await callGuest("get_customer_session", {
+    p_order_id: visit.order, p_customer_token: visit.token
   });
-  button.disabled = false;
-  button.textContent = "Place order";
-  if (error) {
-    setMessage("checkoutMessage", error.message, "error");
-    return;
-  }
-  cart.clear();
-  renderCart();
-  submittedForm.reset();
-  $("orderTableLabel").hidden = false;
-  $("orderTable").required = true;
-  setMessage("checkoutMessage", `Order placed! Your order number is ${data.order_number}. Keep this number and your phone number to track it.`);
-  const result = `Your Foodie House order #${data.order_number} is received. Total: ${money(data.total)}.`;
-  alert(result);
+  if (state.table_number !== visit.table || !state.session_status) throw Error("Check your table with the waiter.");
+  visit.status = state.session_status;
+  visit.session = state.session_id;
+  saveVisit();
+  $("billLines").replaceChildren();
+  if (!visit.session || !["active","bill_requested"].includes(visit.status)) return;
+  const bill = await callGuest("get_session_bill", sessionArgs());
+  visit.status = bill.session_status;
+  const rows = bill.orders.map(order => {
+    const row = document.createElement("p");
+    row.textContent = "#" + order.order_number + " · " + order.status + " · " +
+      order.items.map(i => i.name + " × " + i.quantity).join(", ") + " · " + money(order.total);
+    return row;
+  });
+  const total = document.createElement("strong");
+  total.textContent = "Running total " + money(bill.total);
+  $("billLines").replaceChildren(...rows, total);
+}
+
+function sessionArgs() {
+  return {p_session_id:visit.session, p_customer_token:visit.token};
+}
+
+async function runVisit(action) {
+  if (busy) return;
+  busy = true;
+  drawVisit();
+  $("visitError").textContent = "";
+  try { await action(); }
+  catch (error) {
+    $("visitError").textContent = error.message || "Could not refresh your table. Ask the waiter.";
+  } finally { busy = false; drawVisit(); }
+}
+
+async function startOrdering() {
+  const params = new URLSearchParams(location.search);
+  const qr = params.get("qr") ?? params.get("qr_token");
+  qrMode = qr !== null;
+  if (!qrMode) { ready = true; drawVisit(); return; }
+  await runVisit(async () => {
+    const previous = JSON.parse(sessionStorage.getItem(visitKey) || "null");
+    if (previous?.qr !== qr && previous?.retry) throw Error("Resolve the previous order in its original table link first.");
+    const result = await callGuest("identify_qr_table", {p_qr_token:qr});
+    if (!/^T(0[1-9]|1[0-2])$/.test(result.table_number)) throw Error("Invalid table.");
+    visit = previous?.qr === qr && previous.table === result.table_number ? previous :
+      {qr, table:result.table_number, status:"new"};
+    saveVisit();
+    ready = true;
+    await refreshVisit();
+  });
+}
+
+$("refreshVisit").addEventListener("click", () => runVisit(refreshVisit));
+$("requestBill").addEventListener("click", () => runVisit(async () => {
+  if (!visit?.session || visit.retry || visit.status !== "active") return;
+  const result = await callGuest("request_session_bill", sessionArgs());
+  visit.status = result.session_status;
+  saveVisit();
+  await refreshVisit();
+}));
+$("endVisit").addEventListener("click", () => {
+  if (busy || visit?.retry || $("endVisit").hidden) return;
+  sessionStorage.removeItem(visitKey);
+  location.reload();
 });
+$("retryVisit").addEventListener("click", () => submitOrder(true));
+$("checkoutForm").addEventListener("submit", event => {
+  event.preventDefault();
+  submitOrder(false);
+});
+
+async function submitOrder(retry) {
+  if (!ready || busy || (!retry && $("placeOrderButton").disabled)) return;
+  if (retry && !visit?.retry) return;
+  if (!retry && !cart.size) return setMessage("checkoutMessage","Your cart is empty.","error");
+  const form = $("checkoutForm");
+  const fields = new FormData(form);
+  const items = [...cart.values()].map(({item,quantity}) => ({menu_item_id:item.id, quantity}));
+  const details = {p_notes:fields.get("notes") || "", p_items:items};
+  const additional = !!visit?.order;
+  if (additional && !retry && (visit.status !== "active" || !visit.session)) return;
+  busy = true;
+  drawVisit();
+  $("visitError").textContent = "";
+  setMessage("checkoutMessage","Sending order…");
+  try {
+    let result;
+    if (additional) {
+      if (!retry) {
+        visit.retry = {...details, p_request_id:crypto.randomUUID(), p_session_id:visit.session};
+      }
+      saveVisit();
+      result = await callGuest("place_session_order_idempotent", {
+        ...visit.retry, p_customer_token:visit.token
+      });
+    } else {
+      const guest = {...details,p_customer_name:fields.get("customer_name"),p_phone:fields.get("phone")};
+      result = visit ? await callGuest("place_qr_first_order",{...guest,p_qr_token:visit.qr})
+                     : await callGuest("place_takeaway_order",guest);
+    }
+    if (!result.order_number || !result.order_id) throw Error("Missing order confirmation.");
+    if (visit) {
+      if (!additional) {
+        if (!result.customer_token) throw Error("Missing table confirmation.");
+        Object.assign(visit,{order:result.order_id,number:result.order_number,token:result.customer_token,status:"pending"});
+      }
+      delete visit.retry;
+      saveVisit();
+    }
+    cart.clear();
+    renderCart();
+    renderMenu($("searchInput").value);
+    form.reset();
+    const message = "Order #" + result.order_number + " received · " + money(result.total);
+    setMessage("checkoutMessage",message);
+    if (visit) {
+      $("visitReceipt").textContent = message;
+      $("cartOverlay").hidden = true;
+      $("visit").scrollIntoView({block:"center"});
+    }
+  } catch (error) {
+    if (additional && error.code === "P0001" && !retry) {
+      delete visit.retry;
+      saveVisit();
+    }
+    const message = visit?.retry ? "Confirmation missing. Use Retry saved order or ask your waiter." :
+      error.code === "P0001" ? error.message : "Order unconfirmed. Check with staff before ordering again.";
+    setMessage("checkoutMessage",message,"error");
+    if (visit) $("visitError").textContent = message;
+    if (visit?.retry) $("cartOverlay").hidden = true;
+    return;
+  } finally { busy = false; drawVisit(); }
+  if (visit) await runVisit(refreshVisit);
+}
 
 // Capture the form before awaiting: Event.currentTarget is null outside dispatch.
 $("bookingForm").addEventListener("submit", async event => {
@@ -254,9 +398,16 @@ $("serviceForm").addEventListener("submit", async event => {
   event.preventDefault();
   const submittedForm = event.currentTarget;
   const form = new FormData(submittedForm);
+  if (qrMode && !visit) return setMessage("serviceMessage","Scan a valid table QR.","error");
+  if (qrMode && form.get("request_type") === "bill") {
+    if (visit.status !== "active" || visit.retry) return setMessage("serviceMessage","Check your table panel first.","error");
+    $("requestBill").click();
+    $("visit").scrollIntoView({block:"center"});
+    return;
+  }
   const request = {
     customer_name: form.get("customer_name"),
-    table_number: form.get("table_number"),
+    table_number: visit?.table || form.get("table_number"),
     request_type: form.get("request_type"),
     message: form.get("message") || ""
   };
@@ -300,3 +451,4 @@ $("restaurantPhone").textContent = RESTAURANT_PHONE;
 $("mapLink").href = RESTAURANT_MAP_URL;
 
 init();
+
