@@ -2,7 +2,15 @@
 
 An AI-assisted B.Tech portfolio project exploring a restaurant's customer and staff workflows using a static JavaScript frontend and Supabase.
 
-**Status:** Educational, early working prototype (November 30, 2026 snapshot). This repository is not a production deployment. Newer QR session, additional-order and kitchen-screen changes are not included in this archived version.
+## Project status · 22 December 2026
+
+The public files preserve the November 2026 teaching prototype. The hosted application now includes QR table sessions, additional orders, a kitchen queue, receipt recovery and a staff password reset flow. Its deployment source and database configuration are maintained separately.
+
+Use a separate test project for this snapshot. Do not point the prototype at the restaurant database or replay its setup SQL there. Never publish staff credentials, server keys or printable table codes. The archived staff stylesheet now hides the login panel when a staff dashboard opens.
+
+## Verification scope
+
+A separate local PostgreSQL rehearsal covered 12 simultaneous tables, waiter acceptance, kitchen preparation, serving, duplicate payment attempts and a cold restore. These checks used synthetic data. Physical scans and a restore of a hosted backup remain separate checks.
 
 ## What the snapshot includes
 
@@ -41,7 +49,7 @@ flowchart LR
 6. View `http://localhost:5500/index.html` for the customer interface and `http://localhost:5500/staff.html` for staff.
 7. Use fictitious customer, phone and order data while testing.
 
-## Verification and roadmap
+## Original prototype review
 
 A static review and JavaScript syntax checks were performed on this archived snapshot. A real database integration test and full authorization test are still required. Production readiness requires abuse protection, stricter data access, QR session validation and additional regression tests. See SECURITY.md for the review scope.
 
