@@ -2,7 +2,7 @@
 
 An AI-assisted B.Tech portfolio project exploring a restaurant's customer and staff workflows using a static JavaScript frontend and Supabase.
 
-## Project status · 22 December 2026
+## Project status · 26 December 2026
 
 The public files preserve the November 2026 teaching prototype. The hosted application now includes QR table sessions, additional orders, a kitchen queue, receipt recovery and a staff password reset flow. Its deployment source and database configuration are maintained separately.
 
@@ -11,6 +11,26 @@ Use a separate test project for this snapshot. Do not point the prototype at the
 ## Verification scope
 
 A separate local PostgreSQL rehearsal covered 12 simultaneous tables, waiter acceptance, kitchen preparation, serving, duplicate payment attempts and a cold restore. These checks used synthetic data. Physical scans and a restore of a hosted backup remain separate checks.
+
+## Hosted application checks
+
+The hosted app supports payment at the restaurant. A dine-in test covered a bill request and simulated cash settlement. A separate takeaway order also reached completion. No money changed hands. Reservation emails have been tested with the sender's own inbox. Delivery to other customers and SMS remain unverified.
+
+### Repeatable checks for a separate test deployment
+
+Use synthetic details, a free test table and a payment simulator. Keep outbound messages disabled. These checks target the hosted workflow and require the corresponding private release.
+
+| Action | Expected result |
+| --- | --- |
+| Scan the test QR, switch apps, then return | The same table stays selected |
+| Place an order and add another item in a second order | Both appear under one table session |
+| Accept, prepare, mark ready and serve | Each staff view updates and the kitchen queue clears |
+| Request the bill | Staff see the correct table and the total for both orders |
+| Record simulated payment twice | Only one settlement counts and the table becomes available |
+| Request a reservation and approve it from the staff view | The form clears and the saved booking shows the decision after a status check |
+| Repeat with a cancellation on a narrow phone screen | The decision is readable without horizontal scrolling |
+
+Record the release number, device, expected result and actual result for each run. Keep receipts and QR links out of public issues.
 
 ## What the snapshot includes
 
